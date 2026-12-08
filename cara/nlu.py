@@ -155,7 +155,9 @@ def parse_llm(llm, text: str, cfg, has_context: bool):
     if base.special in ("greeting", "thanks", "forget", "profile_update"):
         return base, None
     try:
-        out = json.loads(llm.complete(NLU_PROMPT % list(cfg.locations), text, json_mode=True))
+        raw_text = llm.complete(NLU_PROMPT % list(cfg.locations), text, json_mode=True)
+        start, end = raw_text.find("{"), raw_text.rfind("}")      # tolerate code fences or extra words around the JSON
+        out = json.loads(raw_text[start:end + 1])
         intents = [i for i in out.get("intents", []) if i in INTENT_ORDER]
         times = [x for x in out.get("times", []) if x in TIMES]
         locs = [l for l in out.get("locations", []) if l in cfg.locations]
